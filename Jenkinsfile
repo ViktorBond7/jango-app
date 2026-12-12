@@ -57,19 +57,27 @@ spec:
                 git clone -b main "https://ViktorBond7:${GITHUB_TOKEN}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
                 cd gitops-repo
 
-                python3 - << 'EOF'
+                cat << 'EOF' > /tmp/update_tag.py
 import os, pathlib, re
 
 path = pathlib.Path(os.environ["VALUES_FILE"])
 new_tag = os.environ["NEW_TAG"]
 text = path.read_text(encoding="utf-8")
 
-pattern = re.compile(r"(tag:\s*)[\"']?[^\"'\r\n]+[\"']?", re.MULTILINE)
-updated, count = pattern.subn(lambda m: f'{m.group(1)}"{new_tag}"', text, count=1)
-assert count == 1, f"Expected 1 'tag:' match in {path}, found {count}"
+q = f'[{chr(34)}{chr(39)}]'
+nl = '[\\r\\n]'
+regex = re.compile(f'(tag:\\s*){q}?[^{chr(34)}{chr(39)}\\r\\n]+{q}?', re.MULTILINE)
 
+def repl(match):
+    return f'{match.group(1)}{chr(34)}{new_tag}{chr(34)}'
+
+updated, count = regex.subn(repl, text, count=1)
+assert count == 1, f"Expected 1 'tag:' match in {path}, found {count}"
 path.write_text(updated, encoding="utf-8")
 EOF
+
+                python3 /tmp/update_tag.py
+                rm -f /tmp/update_tag.py
 
                 git add "$VALUES_FILE"
                 if ! git diff --staged --quiet; then
