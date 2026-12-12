@@ -23,8 +23,8 @@ spec:
 
   environment {
     ECR_REGISTRY = "099731417120.dkr.ecr.us-west-2.amazonaws.com"
-    IMAGE_NAME   = "app"
-    IMAGE_TAG    = "latest"
+    IMAGE_NAME   = "lesson-5-ecr"
+    IMAGE_TAG    = "v1"
   }
 
   stages {
@@ -35,7 +35,7 @@ spec:
             /kaniko/executor \\
               --context "$(pwd)" \\
               --dockerfile "$(pwd)"/app/Dockerfile \\
-              --destination=$ECR_REGISTRY/$IMAGE_NAME:$IMAGE_TAG \\
+              --destination="${ECR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
               --cache=true \\
               --insecure \\
               --skip-tls-verify
