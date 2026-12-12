@@ -66,11 +66,10 @@ spec:
                 git clone -b "$GITOPS_BRANCH" "https://${GIT_USER}:${GIT_PASS}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
                 cd gitops-repo
 
-                awk -v new_tag="$NEW_TAG" '
+                awk -v tag_val="$NEW_TAG" '
                   BEGIN { replaced = 0 }
-                  !replaced && match($0, /^[[:space:]]*tag:[[:space:]]*/) {
-                    prefix = substr($0, RSTART, RLENGTH)
-                    $0 = prefix "\"" new_tag "\""
+                  !replaced && /^[[:space:]]*tag:[[:space:]]*/ {
+                    sub(/tag:[[:space:]]*.*/, "tag: \"" tag_val "\"")
                     replaced = 1
                   }
                   { print }
