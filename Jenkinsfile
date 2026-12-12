@@ -57,20 +57,27 @@ spec:
               git clone -b main "https://ViktorBond7:${GITHUB_TOKEN}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
               cd gitops-repo
 
-              # Замініть шлях до values.yaml та ключ/формат тегу під ваш файл
-              python3 -c '
-import pathlib, re
-p = pathlib.Path("values.yaml")
-text = p.read_text()
-new_text, count = re.subn(r"(tag:\s*)[\"'\'']?[^\"'\''\n]+[\"'\'']?", r"\\g<1>\"'"${IMAGE_TAG}"'\"", text, count=1)
-assert count == 1, "Tag pattern not found in values.yaml"
-p.write_text(new_text)
-'
+              VALUES_FILE="charts/django-app/values.yaml"
+              NEW_TAG="${IMAGE_TAG}" python3 - << 'EOF'
+import os, pathlib, re
+path = pathlib.Path(os.environ["VALUES_FILE"])
+new_tag = os.environ["NEW_TAG"]
+content = path.read_text(encoding="utf-8")
+updated, count = re.subn(
+    r'(tag:\s*)["\']?[^"\'\r\n]+["\']?',
+    rf'\\g<1>"{new_tag}"',
+    content,
+    count=1,
+    flags=re.MULTILINE,
+)
+assert count == 1, f"Expected 1 'tag:' match in {path}, found {count}"
+path.write_text(updated, encoding="utf-8")
+EOF
 
-              git add charts/django-app/values.yaml
+              git add "$VALUES_FILE"
               if ! git diff --staged --quiet; then
                 git commit -m "Update image tag to ${IMAGE_TAG}"
-                git push origin lesson-8-9
+                git push origin main
               else
                 echo "Tag is already ${IMAGE_TAG}, nothing to push"
               fi
