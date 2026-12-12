@@ -47,7 +47,7 @@ spec:
       steps {
         container('jnlp') {
           withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
-            withEnv(["NEW_TAG=${IMAGE_TAG}", "VALUES_FILE=charts/YOUR_APP/values.yaml"]) {
+            withEnv(["NEW_TAG=${IMAGE_TAG}", "VALUES_FILE=charts/django-app/values.yaml"]) {
               sh '''
                 set -e
                 git config --global user.name "Jenkins CI"
@@ -62,16 +62,12 @@ import os, pathlib, re
 
 path = pathlib.Path(os.environ["VALUES_FILE"])
 new_tag = os.environ["NEW_TAG"]
-content = path.read_text(encoding="utf-8")
+text = path.read_text(encoding="utf-8")
 
-updated, count = re.subn(
-    r'(tag:\s*)["\']?[^"\'\r\n]+["\']?',
-    r'\g<1>"' + new_tag + '"',
-    content,
-    count=1,
-    flags=re.MULTILINE,
-)
+pattern = re.compile(r"(tag:\s*)[\"']?[^\"'\r\n]+[\"']?", re.MULTILINE)
+updated, count = pattern.subn(lambda m: f'{m.group(1)}"{new_tag}"', text, count=1)
 assert count == 1, f"Expected 1 'tag:' match in {path}, found {count}"
+
 path.write_text(updated, encoding="utf-8")
 EOF
 
@@ -83,7 +79,6 @@ EOF
                   echo "Tag is already ${NEW_TAG}, nothing to push"
                 fi
               '''
-
             }
           }
         }
