@@ -66,20 +66,10 @@ spec:
                 git clone -b "$GITOPS_BRANCH" "https://${GIT_USER}:${GIT_PASS}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
                 cd gitops-repo
 
-                awk -v tag_val="$NEW_TAG" '
-                  BEGIN { replaced = 0 }
-                  !replaced && /^[[:space:]]*tag:[[:space:]]*/ {
-                    sub(/tag:[[:space:]]*.*/, "tag: \"" tag_val "\"")
-                    replaced = 1
-                  }
-                  { print }
-                  END {
-                    if (!replaced) {
-                      exit 1
-                    }
-                  }
-                ' "$VALUES_FILE" > "${VALUES_FILE}.tmp"
-                mv "${VALUES_FILE}.tmp" "$VALUES_FILE"
+                sed -i "s/tag: .*/tag: ${NEW_TAG}/" "$VALUES_FILE"
+
+                echo "Updated values.yaml:"
+                cat "$VALUES_FILE"
 
                 git add "$VALUES_FILE"
                 if ! git diff --staged --quiet; then
