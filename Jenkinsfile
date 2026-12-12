@@ -52,14 +52,14 @@ spec:
             usernameVariable: 'GIT_USER',
             passwordVariable: 'GIT_PASS'
           )]) {
-            withEnv(["NEW_TAG=${IMAGE_TAG}", "VALUES_FILE=charts/django-app/values.yaml"]) {
+            withEnv(["NEW_TAG=${IMAGE_TAG}", "VALUES_FILE=charts/django-app/values.yaml", "BRANCH=lesson-8-9"]) {
               sh '''
                 set -e
                 git config --global user.name "Jenkins CI"
                 git config --global user.email "jenkins@example.com"
 
                 rm -rf gitops-repo
-                git clone -b main "https://${GIT_USER}:${GIT_PASS}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
+                git clone -b "${BRANCH}" "https://${GIT_USER}:${GIT_PASS}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
                 cd gitops-repo
 
                 cat << 'EOF' > /tmp/update_tag.py
@@ -86,7 +86,7 @@ EOF
                 git add "$VALUES_FILE"
                 if ! git diff --staged --quiet; then
                   git commit -m "Update image tag to ${NEW_TAG}"
-                  git push origin main
+                  git push origin "${BRANCH}"
                 else
                   echo "Tag is already ${NEW_TAG}, nothing to push"
                 fi
