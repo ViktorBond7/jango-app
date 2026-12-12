@@ -43,10 +43,15 @@ spec:
         }
       }
     }
+
     stage('Update values.yaml in GitOps repo') {
       steps {
         container('jnlp') {
-          withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
+          withCredentials([usernamePassword(
+            credentialsId: 'github-token',
+            usernameVariable: 'GIT_USER',
+            passwordVariable: 'GIT_PASS'
+          )]) {
             withEnv(["NEW_TAG=${IMAGE_TAG}", "VALUES_FILE=charts/django-app/values.yaml"]) {
               sh '''
                 set -e
@@ -54,7 +59,7 @@ spec:
                 git config --global user.email "jenkins@example.com"
 
                 rm -rf gitops-repo
-                git clone -b main "https://ViktorBond7:${GITHUB_TOKEN}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
+                git clone -b main "https://${GIT_USER}:${GIT_PASS}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
                 cd gitops-repo
 
                 cat << 'EOF' > /tmp/update_tag.py
@@ -65,7 +70,6 @@ new_tag = os.environ["NEW_TAG"]
 text = path.read_text(encoding="utf-8")
 
 q = f'[{chr(34)}{chr(39)}]'
-nl = '[\\r\\n]'
 regex = re.compile(f'(tag:\\s*){q}?[^{chr(34)}{chr(39)}\\r\\n]+{q}?', re.MULTILINE)
 
 def repl(match):
