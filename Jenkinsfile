@@ -24,7 +24,7 @@ spec:
   environment {
     ECR_REGISTRY = "099731417120.dkr.ecr.us-west-2.amazonaws.com"
     IMAGE_NAME = "lesson-5-ecr"
-    IMAGE_TAG = "v1"
+    IMAGE_TAG = "${BUILD_NUMBER}"
   }
 
   stages {
@@ -53,7 +53,7 @@ spec:
             passwordVariable: 'GIT_PASS'
           )]) {
             withEnv([
-              "NEW_TAG=${IMAGE_TAG}",
+              "NEW_TAG=${env.IMAGE_TAG}",
               "GITOPS_BRANCH=lesson-8-9",
               "VALUES_FILE=charts/django-app/values.yaml"
             ]) {
