@@ -43,29 +43,30 @@ spec:
         }
       }
     }
-
     stage('Update values.yaml in GitOps repo') {
       steps {
         container('jnlp') {
           withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
-            sh '''
-              set -e
-              git config --global user.name "Jenkins"
-              git config --global user.email "jenkins@example.com"
+            withEnv(["NEW_TAG=${IMAGE_TAG}", "VALUES_FILE=charts/YOUR_APP/values.yaml"]) {
+              sh '''
+                set -e
+                git config --global user.name "Jenkins CI"
+                git config --global user.email "jenkins@example.com"
 
-              rm -rf gitops-repo
-              git clone -b main "https://ViktorBond7:${GITHUB_TOKEN}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
-              cd gitops-repo
+                rm -rf gitops-repo
+                git clone -b main "https://ViktorBond7:${GITHUB_TOKEN}@github.com/ViktorBond7/dev-ops-hm-3.git" gitops-repo
+                cd gitops-repo
 
-              VALUES_FILE="charts/django-app/values.yaml"
-              NEW_TAG="${IMAGE_TAG}" python3 - << 'EOF'
+                python3 - << 'EOF'
 import os, pathlib, re
+
 path = pathlib.Path(os.environ["VALUES_FILE"])
 new_tag = os.environ["NEW_TAG"]
 content = path.read_text(encoding="utf-8")
+
 updated, count = re.subn(
     r'(tag:\s*)["\']?[^"\'\r\n]+["\']?',
-    rf'\\g<1>"{new_tag}"',
+    r'\g<1>"' + new_tag + '"',
     content,
     count=1,
     flags=re.MULTILINE,
@@ -74,17 +75,18 @@ assert count == 1, f"Expected 1 'tag:' match in {path}, found {count}"
 path.write_text(updated, encoding="utf-8")
 EOF
 
-              git add "$VALUES_FILE"
-              if ! git diff --staged --quiet; then
-                git commit -m "Update image tag to ${IMAGE_TAG}"
-                git push origin main
-              else
-                echo "Tag is already ${IMAGE_TAG}, nothing to push"
-              fi
-            '''
+                git add "$VALUES_FILE"
+                if ! git diff --staged --quiet; then
+                  git commit -m "Update image tag to ${NEW_TAG}"
+                  git push origin main
+                else
+                  echo "Tag is already ${NEW_TAG}, nothing to push"
+                fi
+              '''
+
+            }
           }
         }
       }
     }
-  }
 }
