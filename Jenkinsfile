@@ -33,9 +33,9 @@ spec:
         container('kaniko') {
           sh '''
             /kaniko/executor \\
-              --context "$(pwd)" \\
+              --context "$(pwd)/app" \\
               --dockerfile "$(pwd)"/app/Dockerfile \\
-              --destination="${ECR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
+              --destination="${ECR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" \\
               --cache=true \\
               --insecure \\
               --skip-tls-verify
